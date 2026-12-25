@@ -15,11 +15,11 @@ This branch adds a persistent Chromium controller to the existing MCP server. It
 ```env
 MCP_BEARER_TOKEN=<random secret, 32+ characters>
 BROWSER_CDP_URL=http://127.0.0.1:9222
-FACEBOOK_PAGE_URL=https://www.facebook.com/
+FACEBOOK_PAGE_URL=https://www.facebook.com/<your-page>
 AUTO_PUBLISH_ENABLED=false
 ```
 
-Keep `AUTO_PUBLISH_ENABLED=false` while testing. After the owner has logged in, confirmed the correct Page is active, and tested the composer, set it to `true` to permit AI-initiated publishing.
+Set `FACEBOOK_PAGE_URL` to the exact Page URL (not the home feed or personal profile). The publisher refuses to post until this is set to a non-root Page URL. Keep `AUTO_PUBLISH_ENABLED=false` while testing. After the owner has logged in, confirmed the correct Page is active, and tested the composer, set it to `true` to permit AI-initiated publishing.
 
 ## Chromium process
 
