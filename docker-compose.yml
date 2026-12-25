@@ -1,0 +1,32 @@
+services:
+  nexora:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/nexora.sqlite3
+      BROWSER_CDP_URL: http://127.0.0.1:9222
+      HOST: 0.0.0.0
+      PORT: 8000
+    volumes:
+      - nexora_data:/data
+    expose:
+      - "8000"
+      - "6080"
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - nexora
+volumes:
+  nexora_data:
+  caddy_data:
+  caddy_config:
