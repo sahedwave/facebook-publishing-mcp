@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -50,8 +51,17 @@ class Autopilot:
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )""")
 
+    @contextmanager
     def _connect(self):
-        return sqlite3.connect(self.database_path, timeout=30)
+        db = sqlite3.connect(self.database_path, timeout=30)
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def status(self) -> dict:
         now = datetime.now(self.timezone)
