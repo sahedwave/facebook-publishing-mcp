@@ -33,7 +33,20 @@ chromium --no-sandbox --disable-dev-shm-usage \
   --no-first-run
 ```
 
-For a headful browser, run it inside Xvfb and provide a separately authenticated noVNC desktop. Put the noVNC endpoint behind TLS and authentication. Do not publish the CDP port.
+The included Docker image starts Chromium inside Xvfb and serves noVNC on the internal port 6080. The Caddy desktop hostname proxies that service over HTTPS with HTTP Basic Authentication; the VNC session also has its own password. The browser profile is persisted in the named Docker volume. Do not publish the CDP port.
+
+## VPS deployment
+
+1. Create a Linux VPS with Docker Compose and enough disk for a persistent browser profile.
+2. Point the MCP and desktop DNS names at the VPS public IP. Allow inbound TCP 80 and 443 only; keep 9222 and 6080 private behind Caddy.
+3. Copy `.env.example` to `.env`. Set `MCP_BEARER_TOKEN` to a random 32+ character secret, set a strong `VNC_PASSWORD`, and configure both hostnames.
+4. Generate the Caddy Basic Auth hash with `docker run --rm caddy:2 caddy hash-password --plaintext 'your-long-password'` and set `DESKTOP_PASSWORD_HASH`.
+5. Run `docker compose up -d --build`.
+6. Open `https://DESKTOP_DOMAIN/vnc.html?autoconnect=true`, enter the VNC password, and complete Facebook login/2FA yourself. The desktop hostname also requires the Caddy username/password.
+7. Connect each AI client to `https://MCP_DOMAIN/mcp` with Streamable HTTP and the bearer token.
+8. Keep both automation flags false until you verify the logged-in Page and manually test the composer. Then enable the flags deliberately.
+
+The VNC protocol has legacy password limitations; use a unique password, keep the desktop behind Caddy Basic Auth, and do not expose the container's 6080 or Chromium's 9222 directly.
 
 ## MCP tools
 
@@ -52,7 +65,7 @@ The generic controls are intentionally limited to Facebook/Meta HTTPS origins an
 - Facebook frequently changes its UI. The composer automation uses accessible labels and may need selector maintenance.
 - CAPTCHA, 2FA, login alerts, Page-role changes, and account checkpoints require the owner to intervene. The agent must not bypass these controls.
 - A successful click is not proof of publication. Verify the post in the Page feed before retrying to avoid duplicates.
-- The branch does not yet contain a continuously running AI content planner/model, scheduler, analytics ingestion, or hosted deployment. MCP clients can invoke the browser tools, but true unattended AI operation also needs an AI provider key, a scheduler, a persistent queue, and a hosting account.
+- The included scheduler generates and submits text-only posts when explicitly enabled. It does not yet include image generation, analytics ingestion, or automatic comment/reply management. A hosted VPS and provider API credentials are still required.
 - Automated activity must comply with Meta's current terms and rate limits. Use low volume and monitor the Page.
 
 ## Local development
