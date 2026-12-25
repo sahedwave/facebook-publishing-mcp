@@ -23,7 +23,7 @@ class BrowserAgentError(RuntimeError):
 class BrowserAgent:
     def __init__(self) -> None:
         self.cdp_url = os.getenv("BROWSER_CDP_URL", "http://127.0.0.1:9222")
-        self.page_url = os.getenv("FACEBOOK_PAGE_URL", "https://www.facebook.com/")
+        self.page_url = os.getenv("FACEBOOK_PAGE_URL", "")
         self.auto_publish = os.getenv("AUTO_PUBLISH_ENABLED", "false").lower() == "true"
         self._playwright = None
         self._browser: Browser | None = None
@@ -127,9 +127,15 @@ class BrowserAgent:
             raise BrowserAgentError("Autonomous publishing is disabled. Set AUTO_PUBLISH_ENABLED=true only after testing the logged-in Page.")
         if not text.strip() or len(text) > 6000:
             raise BrowserAgentError("Post text must contain 1–6,000 characters.")
+        if not self.page_url:
+            raise BrowserAgentError("Set FACEBOOK_PAGE_URL to the exact Facebook Page URL before publishing.")
+        target = self._allowed_url(self.page_url)
+        parsed_target = urlparse(target)
+        if parsed_target.path in {"", "/"} and not parsed_target.query:
+            raise BrowserAgentError("FACEBOOK_PAGE_URL must identify the Page, not the generic Facebook home feed.")
         page = await self.page()
-        if not (page.url.startswith("https://www.facebook.com") or page.url.startswith("https://facebook.com")):
-            await page.goto(self.page_url, wait_until="domcontentloaded", timeout=60000)
+        # Always navigate to the configured Page; never risk publishing to a personal profile/feed.
+        await page.goto(target, wait_until="domcontentloaded", timeout=60000)
         if "login" in page.url.lower():
             raise BrowserAgentError("Facebook login is required. Complete login in the private cloud-browser session first.")
         async with self._lock:
