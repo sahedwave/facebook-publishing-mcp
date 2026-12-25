@@ -1,0 +1,10 @@
+{$MCP_DOMAIN} {
+  reverse_proxy nexora:8000
+}
+
+{$DESKTOP_DOMAIN} {
+  basic_auth {
+    {$DESKTOP_USER} {$DESKTOP_PASSWORD_HASH}
+  }
+  reverse_proxy nexora:6080
+}
