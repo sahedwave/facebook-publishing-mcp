@@ -31,6 +31,6 @@ The earlier Graph API tools remain as an optional fallback. No Facebook password
 
 ## Scope and limitations
 
-This is the browser-control foundation. A continuously running content planner/model, daily scheduler, queue/retry policy, analytics ingestion, and a hosted deployment still require provider credentials and production testing. Facebook UI changes can break selectors. The owner must handle login challenges, 2FA, CAPTCHA, and checkpoints. A post submission is not considered verified until it appears on the Page.
+The optional text autopilot and local-time scheduler are included. Set an OpenAI or Anthropic API key, model, and schedule to enable it. Consumer ChatGPT/Claude subscriptions do not provide API credits. Image generation, analytics ingestion, and automatic comment/reply management are not implemented yet. A hosted VPS and one-time Facebook login are still required. Facebook UI changes can break selectors. The owner must handle login challenges, 2FA, CAPTCHA, and checkpoints. A post submission is not considered verified until it appears on the Page.
 
 Use responsibly and comply with Meta's current terms, automation restrictions, and rate limits.
