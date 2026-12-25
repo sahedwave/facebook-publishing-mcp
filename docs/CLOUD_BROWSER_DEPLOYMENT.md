@@ -58,3 +58,25 @@ The generic controls are intentionally limited to Facebook/Meta HTTPS origins an
 ## Local development
 
 Install the package and Playwright browser, then start Chromium with the command above. Install Playwright's Chromium build with `playwright install chromium` if using the Playwright-managed browser rather than system Chromium.
+
+## AI autopilot configuration
+
+The scheduler is optional and disabled by default. To enable scheduled AI-generated text posts, configure:
+
+```env
+AUTOPILOT_ENABLED=true
+AUTO_PUBLISH_ENABLED=true
+AI_PROVIDER=openai
+AI_API_KEY=<provider API key>
+AI_MODEL=<model available to your API account>
+TIMEZONE=Asia/Dhaka
+POST_TIMES=10:00,19:00
+DAILY_POST_LIMIT=2
+CONTENT_CATEGORIES=Islamic reflections,science,history,interesting facts,entertainment
+```
+
+For Anthropic, set `AI_PROVIDER=anthropic` and use an Anthropic API key/model. The scheduler calls the provider API directly; a ChatGPT or Claude consumer subscription does not automatically include API usage. API usage and hosting may incur charges.
+
+The scheduler creates one post per configured local-time slot, enforces the daily limit, records each slot in SQLite to avoid duplicate attempts after restarts, and stores failed attempts for inspection. It generates text-only posts. Image generation, analytics, and automatic comment/reply management are not implemented in this branch.
+
+Connect clients to MCP and call `nexora_autopilot_status` to inspect configuration. `nexora_autopilot_run_now` requests one immediate AI-generated post and obeys the same daily limit. Do not enable the scheduler until you have tested the logged-in browser, verified the correct Page, and checked the content policy.
