@@ -1,4 +1,8 @@
+import asyncio
+
 from fastmcp import FastMCP
+
+from .autopilot import Autopilot
 
 from .browser_tools import register_browser_tools
 from .config import Settings
@@ -10,6 +14,7 @@ settings = Settings.from_env()
 settings.validate_server()
 meta = MetaClient(settings.meta_page_id, settings.meta_page_access_token, settings.graph_version)
 store = DraftStore(settings.database_path)
+autopilot = Autopilot(settings.database_path)
 
 mcp = FastMCP(
     name="Nexora AI Publisher",
@@ -85,5 +90,38 @@ async def facebook_get_recent_posts(limit: int = 10) -> dict:
 
 register_browser_tools(mcp)
 
+@mcp.tool()
+async def nexora_autopilot_status() -> dict:
+    """Show AI provider configuration, schedule, daily limit, and recent publishing runs."""
+    return autopilot.status()
+
+
+@mcp.tool()
+async def nexora_autopilot_run_now() -> dict:
+    """Generate and publish one AI-written post now, subject to autopilot and daily-limit safeguards."""
+    return await autopilot.run_now()
+
+
 app = mcp.http_app(transport="streamable-http")
 app.add_middleware(BearerTokenMiddleware, token=settings.mcp_bearer_token)
+
+_scheduler_task = None
+
+
+async def _start_scheduler():
+    global _scheduler_task
+    if autopilot.enabled:
+        _scheduler_task = asyncio.create_task(autopilot.serve())
+
+
+async def _stop_scheduler():
+    if _scheduler_task:
+        _scheduler_task.cancel()
+        try:
+            await _scheduler_task
+        except asyncio.CancelledError:
+            pass
+
+
+app.add_event_handler("startup", _start_scheduler)
+app.add_event_handler("shutdown", _stop_scheduler)
