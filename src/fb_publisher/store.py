@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from pathlib import Path
+from contextlib import contextmanager
 from uuid import uuid4
 
 
@@ -20,8 +21,17 @@ class DraftStore:
                 )
             """)
 
+    @contextmanager
     def _connect(self):
-        return sqlite3.connect(self.path)
+        db = sqlite3.connect(self.path, timeout=30)
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def create(self, kind: str, payload: dict) -> str:
         draft_id = str(uuid4())
